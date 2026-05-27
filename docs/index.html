@@ -1,0 +1,489 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pennsylvania Superintendent Salaries</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 32px;
+      color: #222;
+      line-height: 1.45;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+    }
+
+    .note {
+      color: #555;
+      max-width: 950px;
+      margin-bottom: 22px;
+    }
+
+    .nav {
+      margin: 18px 0 24px 0;
+    }
+
+    .nav a {
+      display: inline-block;
+      padding: 10px 14px;
+      background: #1f5aa6;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      margin-right: 8px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 14px;
+      margin: 20px 0 24px 0;
+    }
+
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 14px;
+      background: #fafafa;
+    }
+
+    .card .label {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .card .value {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+      color: #444;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1100px;
+    }
+
+    th,
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f3f3f3;
+      position: sticky;
+      top: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    tr:hover {
+      background: #fafafa;
+    }
+
+    .pager {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: 1px solid #aaa;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      color: #aaa;
+      cursor: default;
+    }
+
+    .source {
+      margin-top: 24px;
+      color: #666;
+      font-size: 14px;
+      max-width: 950px;
+    }
+
+    @media (max-width: 900px) {
+      .cards,
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        margin: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Pennsylvania Superintendent Salaries</h1>
+
+  <p class="note">
+    Searchable database of Pennsylvania public school district superintendent salary records from the 2025-26 professional personnel individual staff file. The database includes public school districts with a listed chief school administrator row in the state personnel data.
+  </p>
+
+  <div class="nav">
+    <a href="reporter_top10.html">Open reporter top 10 generator</a>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Listed superintendents</div>
+      <div class="value" id="recordCount">—</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Average salary</div>
+      <div class="value" id="avgSalary">—</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Highest salary</div>
+      <div class="value" id="highestSalary">—</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Counties</div>
+      <div class="value" id="countyCount">—</div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div>
+      <label for="searchBox">Search district, county or superintendent</label>
+      <input id="searchBox" type="search" placeholder="Search..." oninput="applyFilters()">
+    </div>
+
+    <div>
+      <label for="countyFilter">County</label>
+      <select id="countyFilter" onchange="applyFilters()">
+        <option value="">All counties</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="assignmentFilter">Assignment</label>
+      <select id="assignmentFilter" onchange="applyFilters()">
+        <option value="">All superintendent titles</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="statusFilter">Status</label>
+      <select id="statusFilter" onchange="applyFilters()">
+        <option value="">All statuses</option>
+      </select>
+    </div>
+  </div>
+
+  <p id="resultSummary" class="note">Loading records...</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('state_salary_rank')">State rank</th>
+          <th onclick="sortBy('lea_name')">District</th>
+          <th onclick="sortBy('lea_county')">County</th>
+          <th onclick="sortBy('full_name')">Superintendent</th>
+          <th onclick="sortBy('annual_salary')">Annual salary</th>
+          <th onclick="sortBy('county_salary_rank')">County rank</th>
+          <th onclick="sortBy('degree_description')">Degree</th>
+          <th onclick="sortBy('years_in_ed')">Years in education</th>
+          <th onclick="sortBy('years_in_lea')">Years in LEA</th>
+          <th onclick="sortBy('fte_percent')">FTE%</th>
+          <th onclick="sortBy('assignment_description')">Assignment</th>
+          <th onclick="sortBy('status')">Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button id="prevButton" onclick="previousPage()">Previous</button>
+    <span id="pageInfo">Page 1</span>
+    <button id="nextButton" onclick="nextPage()">Next</button>
+  </div>
+
+  <p class="source">
+    Source: Pennsylvania Department of Education, 2025-26 Professional Personnel Individual Staff file. Notes: The dashboard includes 497 public school district chief school administrator rows identified as Superintendent, Acting Superintendent or Substitute Superintendent. Morrisville Borough SD and Northern Cambria SD appeared in the school district universe but did not have a chief school administrator row in the source file used for this dashboard.
+  </p>
+
+<script>
+let allRows = [];
+let filteredRows = [];
+let currentPage = 1;
+let rowsPerPage = 25;
+let sortField = "annual_salary";
+let sortDirection = "desc";
+
+function formatMoney(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return "$" + Math.round(numberValue).toLocaleString("en-US");
+}
+
+function formatNumber(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return Math.round(numberValue).toLocaleString("en-US");
+}
+
+function formatDecimal(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return numberValue.toFixed(1);
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function populateFilters() {
+  const counties = [...new Set(allRows.map(row => row.lea_county).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
+  const assignments = [...new Set(allRows.map(row => row.assignment_description).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
+  const statuses = [...new Set(allRows.map(row => row.status).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
+  document.getElementById("countyFilter").innerHTML =
+    `<option value="">All counties</option>` +
+    counties.map(county => `<option value="${escapeHtml(county)}">${escapeHtml(county)}</option>`).join("");
+
+  document.getElementById("assignmentFilter").innerHTML =
+    `<option value="">All superintendent titles</option>` +
+    assignments.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+
+  document.getElementById("statusFilter").innerHTML =
+    `<option value="">All statuses</option>` +
+    statuses.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+}
+
+function updateCards(rows) {
+  const salaries = rows
+    .map(row => Number(row.annual_salary))
+    .filter(value => Number.isFinite(value));
+
+  const avg = salaries.length
+    ? salaries.reduce((sum, value) => sum + value, 0) / salaries.length
+    : 0;
+
+  const highest = salaries.length
+    ? Math.max(...salaries)
+    : 0;
+
+  const counties = new Set(rows.map(row => row.lea_county).filter(Boolean));
+
+  document.getElementById("recordCount").textContent = rows.length.toLocaleString("en-US");
+  document.getElementById("avgSalary").textContent = formatMoney(avg);
+  document.getElementById("highestSalary").textContent = formatMoney(highest);
+  document.getElementById("countyCount").textContent = counties.size.toLocaleString("en-US");
+}
+
+function applyFilters() {
+  const search = document.getElementById("searchBox").value.trim().toLowerCase();
+  const county = document.getElementById("countyFilter").value;
+  const assignment = document.getElementById("assignmentFilter").value;
+  const status = document.getElementById("statusFilter").value;
+
+  filteredRows = allRows.filter(row => {
+    const searchText = [
+      row.lea_name,
+      row.lea_county,
+      row.full_name,
+      row.degree_description,
+      row.assignment_description,
+      row.status
+    ].join(" ").toLowerCase();
+
+    if (search && !searchText.includes(search)) {
+      return false;
+    }
+
+    if (county && row.lea_county !== county) {
+      return false;
+    }
+
+    if (assignment && row.assignment_description !== assignment) {
+      return false;
+    }
+
+    if (status && row.status !== status) {
+      return false;
+    }
+
+    return true;
+  });
+
+  currentPage = 1;
+  sortRows();
+  renderTable();
+  updateCards(filteredRows);
+}
+
+function sortRows() {
+  filteredRows.sort((a, b) => {
+    const aValue = a[sortField];
+    const bValue = b[sortField];
+
+    const aNumber = Number(aValue);
+    const bNumber = Number(bValue);
+
+    let comparison;
+
+    if (Number.isFinite(aNumber) && Number.isFinite(bNumber)) {
+      comparison = aNumber - bNumber;
+    } else {
+      comparison = String(aValue ?? "").localeCompare(String(bValue ?? ""));
+    }
+
+    return sortDirection === "asc" ? comparison : -comparison;
+  });
+}
+
+function sortBy(field) {
+  if (sortField === field) {
+    sortDirection = sortDirection === "asc" ? "desc" : "asc";
+  } else {
+    sortField = field;
+    sortDirection = field.includes("rank") ? "asc" : "desc";
+  }
+
+  sortRows();
+  renderTable();
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * rowsPerPage;
+  const pageRows = filteredRows.slice(start, start + rowsPerPage);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+
+  const tableBody = document.getElementById("tableBody");
+
+  tableBody.innerHTML = pageRows.map(row => {
+    return `
+      <tr>
+        <td>${escapeHtml(row.state_salary_rank_ordinal || row.state_salary_rank)}</td>
+        <td>${escapeHtml(row.lea_name)}</td>
+        <td>${escapeHtml(row.lea_county)}</td>
+        <td>${escapeHtml(row.full_name)}</td>
+        <td>${formatMoney(row.annual_salary)}</td>
+        <td>${escapeHtml(row.county_salary_rank_ordinal || row.county_salary_rank)}</td>
+        <td>${escapeHtml(row.degree_description)}</td>
+        <td>${formatNumber(row.years_in_ed)}</td>
+        <td>${formatNumber(row.years_in_lea)}</td>
+        <td>${formatDecimal(row.fte_percent)}</td>
+        <td>${escapeHtml(row.assignment_description)}</td>
+        <td>${escapeHtml(row.status)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("resultSummary").textContent =
+    `Showing ${pageRows.length.toLocaleString("en-US")} of ${filteredRows.length.toLocaleString("en-US")} matching records.`;
+
+  document.getElementById("pageInfo").textContent =
+    `Page ${currentPage.toLocaleString("en-US")} of ${totalPages.toLocaleString("en-US")}`;
+
+  document.getElementById("prevButton").disabled = currentPage <= 1;
+  document.getElementById("nextButton").disabled = currentPage >= totalPages;
+}
+
+function previousPage() {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    renderTable();
+  }
+}
+
+function nextPage() {
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+
+  if (currentPage < totalPages) {
+    currentPage += 1;
+    renderTable();
+  }
+}
+
+fetch("superintendent_salaries.json")
+  .then(response => response.json())
+  .then(rows => {
+    allRows = rows;
+    populateFilters();
+    filteredRows = [...allRows];
+    sortRows();
+    renderTable();
+    updateCards(filteredRows);
+  })
+  .catch(error => {
+    document.getElementById("resultSummary").textContent = "Could not load superintendent_salaries.json.";
+    console.error(error);
+  });
+</script>
+
+</body>
+</html>

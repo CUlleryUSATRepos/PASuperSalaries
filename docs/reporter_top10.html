@@ -1,0 +1,670 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reporter Pennsylvania Superintendent Salary List Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 32px;
+      line-height: 1.5;
+      color: #222;
+      max-width: 1200px;
+    }
+
+    h1 { margin-bottom: 8px; }
+    h2 { margin-top: 0; }
+
+    .note {
+      color: #555;
+      margin-bottom: 24px;
+    }
+
+    .nav {
+      margin: 18px 0 24px 0;
+    }
+
+    .nav a {
+      display: inline-block;
+      padding: 10px 14px;
+      background: #1f5aa6;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fafafa;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 10px 14px;
+      margin-right: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      background: white;
+    }
+
+    button.primary {
+      background: #1f5aa6;
+      border-color: #1f5aa6;
+      color: white;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 14px;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+
+    .preview {
+      border: 1px solid #ddd;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      background: white;
+    }
+
+    .small {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .section-break {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #ddd;
+    }
+
+    .option-list {
+      columns: 2;
+    }
+
+    .county-dropdown {
+      position: relative;
+      max-width: 520px;
+    }
+
+    .county-dropdown-button {
+      width: 100%;
+      text-align: left;
+      background: white;
+      border: 1px solid #999;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .county-dropdown-menu {
+      display: none;
+      position: absolute;
+      z-index: 10;
+      width: 100%;
+      max-height: 360px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+      padding: 10px;
+      box-sizing: border-box;
+      margin-top: 4px;
+    }
+
+    .county-dropdown-menu.open {
+      display: block;
+    }
+
+    .county-actions {
+      position: sticky;
+      top: 0;
+      background: white;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eee;
+      margin-bottom: 8px;
+    }
+
+    .county-grid {
+      columns: 2;
+    }
+
+    .county-grid label {
+      break-inside: avoid;
+    }
+
+    .copy-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .copy-buttons button {
+      margin-right: 0;
+    }
+
+    @media (max-width: 850px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .option-list,
+      .county-grid {
+        columns: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Reporter Pennsylvania Superintendent Salary List Generator</h1>
+
+  <p class="note">
+    Select one or more Pennsylvania counties, choose what to rank by, then generate a copy-ready list.
+  </p>
+
+  <div class="nav">
+    <a href="index.html">Back to database</a>
+  </div>
+
+  <div class="controls">
+    <div class="panel">
+      <h2>County selection</h2>
+
+      <label>Counties</label>
+
+      <div class="county-dropdown">
+        <button type="button" class="county-dropdown-button" onclick="toggleCountyDropdown()">
+          <span id="countySummary">Loading counties...</span>
+          <span>▼</span>
+        </button>
+
+        <div id="countyDropdownMenu" class="county-dropdown-menu">
+          <div class="county-actions">
+            <button type="button" onclick="selectAllCounties()">Select all</button>
+            <button type="button" onclick="clearCounties()">Clear</button>
+          </div>
+
+          <div id="countyList" class="county-grid"></div>
+        </div>
+      </div>
+
+      <p class="small">
+        The generated list will use only the counties selected here.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>Story options</h2>
+
+      <label for="listTitle">Headline/title</label>
+      <input id="listTitle" type="text" value="Top 10 Pennsylvania superintendent salaries in selected counties">
+
+      <br><br>
+
+      <label for="rankField">Rank by</label>
+      <select id="rankField" onchange="updateDefaultTitle()">
+        <option value="annual_salary">Annual salary</option>
+        <option value="years_in_ed">Years in education</option>
+        <option value="years_in_lea">Years in LEA</option>
+        <option value="fte_percent">FTE percentage</option>
+      </select>
+
+      <br><br>
+
+      <label for="listLimit">Number of entries</label>
+      <input id="listLimit" type="number" min="1" max="50" value="10">
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Include in bullets</h2>
+
+    <div class="option-list">
+      <label><input type="checkbox" class="detailCheck" value="salary" checked> Salary</label>
+      <label><input type="checkbox" class="detailCheck" value="stateRank" checked> Statewide rank</label>
+      <label><input type="checkbox" class="detailCheck" value="countyRank" checked> County rank</label>
+      <label><input type="checkbox" class="detailCheck" value="degree"> Degree</label>
+      <label><input type="checkbox" class="detailCheck" value="yearsInEd"> Years in education</label>
+      <label><input type="checkbox" class="detailCheck" value="yearsInLea"> Years in LEA</label>
+      <label><input type="checkbox" class="detailCheck" value="fte"> FTE percentage</label>
+      <label><input type="checkbox" class="detailCheck" value="assignment"> Assignment title</label>
+      <label><input type="checkbox" class="detailCheck" value="status"> Status</label>
+    </div>
+
+    <div class="section-break">
+      <button type="button" class="primary" onclick="generateList()">Generate list</button>
+
+      <div class="copy-buttons">
+        <button type="button" onclick="copyHtmlOutput()">Copy HTML</button>
+        <button type="button" onclick="copyPlainBullets()">Copy bullet list</button>
+        <button type="button" onclick="copyHeadlineAndBullets()">Copy headline + bullets</button>
+      </div>
+
+      <p id="status" class="small"></p>
+    </div>
+  </div>
+
+  <h2>Copy-ready HTML</h2>
+  <textarea id="output" readonly></textarea>
+
+  <h2>Plain text bullets</h2>
+  <textarea id="plainOutput" readonly></textarea>
+
+  <h2>Preview</h2>
+  <div id="preview" class="preview">
+    <p class="small">Generated list will appear here.</p>
+  </div>
+
+<script>
+let allRows = [];
+let latestHtml = "";
+let latestPlainBullets = "";
+let latestHeadlineAndBullets = "";
+let latestHeadlineAndBulletsHtml = "";
+
+const rankLabels = {
+  annual_salary: "annual salary",
+  years_in_ed: "years in education",
+  years_in_lea: "years in LEA",
+  fte_percent: "FTE percentage"
+};
+
+function formatMoney(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return "$" + Math.round(numberValue).toLocaleString("en-US");
+}
+
+function formatNumber(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return Math.round(numberValue).toLocaleString("en-US");
+}
+
+function formatDecimal(value) {
+  const numberValue = Number(value);
+
+  if (!Number.isFinite(numberValue)) {
+    return "";
+  }
+
+  return numberValue.toFixed(1);
+}
+
+function ordinal(n) {
+  n = Number(n);
+
+  if (!Number.isFinite(n)) {
+    return "";
+  }
+
+  if (n % 100 >= 10 && n % 100 <= 20) {
+    return n + "th";
+  }
+
+  const last = n % 10;
+
+  if (last === 1) return n + "st";
+  if (last === 2) return n + "nd";
+  if (last === 3) return n + "rd";
+
+  return n + "th";
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function buildCountyList() {
+  const counties = [...new Set(allRows.map(row => row.lea_county).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
+  const countyList = document.getElementById("countyList");
+
+  countyList.innerHTML = counties.map(county => {
+    const safeId = "county_" + county.replace(/[^a-z0-9]/gi, "_");
+
+    return `
+      <label>
+        <input type="checkbox" class="countyCheck" id="${safeId}" value="${escapeHtml(county)}" onchange="updateCountySummary()" checked>
+        ${escapeHtml(county)}
+      </label>
+    `;
+  }).join("");
+
+  updateCountySummary();
+}
+
+function toggleCountyDropdown() {
+  document.getElementById("countyDropdownMenu").classList.toggle("open");
+}
+
+function closeCountyDropdownIfClickedOutside(event) {
+  const dropdown = document.querySelector(".county-dropdown");
+
+  if (!dropdown.contains(event.target)) {
+    document.getElementById("countyDropdownMenu").classList.remove("open");
+  }
+}
+
+document.addEventListener("click", closeCountyDropdownIfClickedOutside);
+
+function getSelectedCounties() {
+  return Array.from(document.querySelectorAll(".countyCheck:checked"))
+    .map(box => box.value);
+}
+
+function getSelectedDetails() {
+  return Array.from(document.querySelectorAll(".detailCheck:checked"))
+    .map(box => box.value);
+}
+
+function selectAllCounties() {
+  document.querySelectorAll(".countyCheck").forEach(box => box.checked = true);
+  updateCountySummary();
+}
+
+function clearCounties() {
+  document.querySelectorAll(".countyCheck").forEach(box => box.checked = false);
+  updateCountySummary();
+}
+
+function updateCountySummary() {
+  const selected = getSelectedCounties();
+  const all = document.querySelectorAll(".countyCheck").length;
+  const summary = document.getElementById("countySummary");
+
+  if (selected.length === 0) {
+    summary.textContent = "No counties selected";
+  } else if (selected.length === all) {
+    summary.textContent = "All counties selected";
+  } else if (selected.length <= 3) {
+    summary.textContent = selected.join(", ");
+  } else {
+    summary.textContent = `${selected.length} counties selected`;
+  }
+}
+
+function updateDefaultTitle() {
+  const rankField = document.getElementById("rankField").value;
+  const titleBox = document.getElementById("listTitle");
+
+  if (rankField === "annual_salary") {
+    titleBox.value = "Top 10 Pennsylvania superintendent salaries in selected counties";
+  } else {
+    titleBox.value = `Top 10 Pennsylvania superintendents by ${rankLabels[rankField]} in selected counties`;
+  }
+}
+
+function getRankValueText(row, rankField) {
+  if (rankField === "annual_salary") {
+    return formatMoney(row.annual_salary);
+  }
+
+  if (rankField === "fte_percent") {
+    return `${formatDecimal(row.fte_percent)}%`;
+  }
+
+  return formatNumber(row[rankField]);
+}
+
+function buildMainSentence(row, rankField, selectedDetails) {
+  let sentence;
+
+  if (rankField === "annual_salary") {
+    sentence = `Superintendent ${row.full_name} was paid ${formatMoney(row.annual_salary)}`;
+  } else {
+    sentence = `Superintendent ${row.full_name} had ${getRankValueText(row, rankField)} ${rankLabels[rankField]}`;
+  }
+
+  const rankParts = [];
+
+  if (selectedDetails.includes("countyRank")) {
+    rankParts.push(`${row.county_salary_rank_ordinal || ordinal(row.county_salary_rank)} in ${row.lea_county} County`);
+  }
+
+  if (selectedDetails.includes("stateRank")) {
+    rankParts.push(`${row.state_salary_rank_ordinal || ordinal(row.state_salary_rank)} statewide among listed public school district superintendents`);
+  }
+
+  if (rankField === "annual_salary" && rankParts.length > 0) {
+    sentence += `, ranking ${rankParts.join(" and ")}`;
+  }
+
+  sentence += ".";
+
+  return sentence;
+}
+
+function buildDetailSentences(row, rankField, selectedDetails) {
+  const sentences = [];
+
+  if (selectedDetails.includes("salary") && rankField !== "annual_salary") {
+    sentences.push(`The state file lists an annual salary of ${formatMoney(row.annual_salary)}.`);
+  }
+
+  const details = [];
+
+  if (selectedDetails.includes("degree") && row.degree_description) {
+    details.push(`${row.degree_description}`);
+  }
+
+  if (selectedDetails.includes("yearsInEd") && row.years_in_ed !== null && row.years_in_ed !== undefined) {
+    details.push(`${formatNumber(row.years_in_ed)} years in education`);
+  }
+
+  if (selectedDetails.includes("yearsInLea") && row.years_in_lea !== null && row.years_in_lea !== undefined) {
+    details.push(`${formatNumber(row.years_in_lea)} years in the LEA`);
+  }
+
+  if (selectedDetails.includes("fte") && row.fte_percent !== null && row.fte_percent !== undefined) {
+    details.push(`${formatDecimal(row.fte_percent)}% FTE`);
+  }
+
+  if (details.length > 0) {
+    sentences.push(`The state file also lists ${details.join(", ")}.`);
+  }
+
+  const adminDetails = [];
+
+  if (selectedDetails.includes("assignment") && row.assignment_description) {
+    adminDetails.push(`assignment: ${row.assignment_description}`);
+  }
+
+  if (selectedDetails.includes("status") && row.status) {
+    adminDetails.push(`status: ${row.status}`);
+  }
+
+  if (adminDetails.length > 0) {
+    sentences.push(`Administrative details: ${adminDetails.join("; ")}.`);
+  }
+
+  return sentences;
+}
+
+function buildPlainBullet(row, rankField, selectedDetails) {
+  const mainSentence = buildMainSentence(row, rankField, selectedDetails);
+  const detailSentences = buildDetailSentences(row, rankField, selectedDetails);
+
+  let bullet = `${row.lea_name}, ${row.lea_county} County: ${mainSentence}`;
+
+  if (detailSentences.length > 0) {
+    bullet += ` ${detailSentences.join(" ")}`;
+  }
+
+  return bullet;
+}
+
+function generateList() {
+  const selectedCounties = getSelectedCounties();
+  const selectedDetails = getSelectedDetails();
+  const rankField = document.getElementById("rankField").value;
+  const title = document.getElementById("listTitle").value.trim();
+  const limit = Number(document.getElementById("listLimit").value) || 10;
+  const status = document.getElementById("status");
+
+  if (selectedCounties.length === 0) {
+    status.textContent = "Select at least one county.";
+    return;
+  }
+
+  const selectedRows = allRows
+    .filter(row => selectedCounties.includes(row.lea_county))
+    .filter(row => row[rankField] !== null && row[rankField] !== undefined && row[rankField] !== "")
+    .sort((a, b) => Number(b[rankField]) - Number(a[rankField]))
+    .slice(0, limit);
+
+  if (selectedRows.length === 0) {
+    status.textContent = "No matching superintendent rows found.";
+    return;
+  }
+
+  let html = `<h2>${escapeHtml(title)}</h2>\n`;
+  html += `<ul>\n`;
+
+  const plainBullets = [];
+
+  selectedRows.forEach(row => {
+    const plainBullet = buildPlainBullet(row, rankField, selectedDetails);
+    plainBullets.push(`• ${plainBullet}`);
+
+    const mainSentence = buildMainSentence(row, rankField, selectedDetails);
+    const detailSentences = buildDetailSentences(row, rankField, selectedDetails);
+
+    html += `  <li><strong>${escapeHtml(row.lea_name)}, ${escapeHtml(row.lea_county)} County</strong>: ${escapeHtml(mainSentence)}`;
+
+    if (detailSentences.length > 0) {
+      html += ` ${escapeHtml(detailSentences.join(" "))}`;
+    }
+
+    html += `</li>\n`;
+  });
+
+  html += `</ul>`;
+
+  latestHtml = html;
+  latestPlainBullets = plainBullets.join("\n");
+  latestHeadlineAndBullets = `${title}\n\n${latestPlainBullets}`;
+  latestHeadlineAndBulletsHtml = html;
+
+  document.getElementById("output").value = latestHtml;
+  document.getElementById("plainOutput").value = latestPlainBullets;
+  document.getElementById("preview").innerHTML = latestHtml;
+
+  status.textContent = `Generated ${selectedRows.length} entries ranked by ${rankLabels[rankField]}.`;
+}
+
+function copyText(value, message) {
+  if (!value) {
+    document.getElementById("status").textContent = "Generate a list first.";
+    return;
+  }
+
+  navigator.clipboard.writeText(value);
+  document.getElementById("status").textContent = message;
+}
+
+async function copyRichHtml(htmlValue, plainValue, message) {
+  if (!htmlValue) {
+    document.getElementById("status").textContent = "Generate a list first.";
+    return;
+  }
+
+  try {
+    const htmlBlob = new Blob([htmlValue], { type: "text/html" });
+    const plainBlob = new Blob([plainValue], { type: "text/plain" });
+
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/html": htmlBlob,
+        "text/plain": plainBlob
+      })
+    ]);
+
+    document.getElementById("status").textContent = message;
+  } catch (error) {
+    navigator.clipboard.writeText(plainValue);
+    document.getElementById("status").textContent =
+      "Copied plain text fallback. Rich formatting was not available in this browser.";
+  }
+}
+
+function copyHtmlOutput() {
+  copyText(latestHtml, "Copied HTML to clipboard.");
+}
+
+function copyPlainBullets() {
+  copyText(latestPlainBullets, "Copied plain bullet list to clipboard.");
+}
+
+function copyHeadlineAndBullets() {
+  copyRichHtml(
+    latestHeadlineAndBulletsHtml,
+    latestHeadlineAndBullets,
+    "Copied formatted headline and bullet list to clipboard."
+  );
+}
+
+fetch("superintendent_salaries.json")
+  .then(response => response.json())
+  .then(rows => {
+    allRows = rows;
+    buildCountyList();
+
+    document.getElementById("status").textContent =
+      `Loaded ${allRows.length.toLocaleString()} superintendent rows.`;
+  })
+  .catch(error => {
+    document.getElementById("status").textContent = "Could not load superintendent_salaries.json.";
+    console.error(error);
+  });
+</script>
+
+</body>
+</html>
